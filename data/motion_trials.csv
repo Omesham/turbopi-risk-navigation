@@ -1,0 +1,16 @@
+direction,trial,start_cm,final_cm,distance_cm
+forward,1,15,26.67,11.67
+forward,2,15,24.2,9.2
+forward,3,15,27,12
+forward,4,15,27,12
+forward,5,15,27,12
+sideways_left,1,72,63.5,8.5
+sideways_left,2,72,63.5,8.5
+sideways_left,3,72,63,9
+sideways_left,4,72,63,9
+sideways_left,5,72,62.5,9.5
+diagonal_forward_left,1,50.8,43.18,7.62
+diagonal_forward_left,2,50.8,44.5,6.3
+diagonal_forward_left,3,50.8,46.5,4.3
+diagonal_forward_left,4,50.8,48.5,2.3
+diagonal_forward_left,5,50.8,42.5,8.3

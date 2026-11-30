@@ -1,0 +1,20 @@
+{
+    "forward": {
+        "trials": 5,
+        "mean_cm": 11.374,
+        "std_cm": 1.224,
+        "bias_cm": -6.126
+    },
+    "sideways_left": {
+        "trials": 5,
+        "mean_cm": 8.9,
+        "std_cm": 0.418,
+        "bias_cm": -8.6
+    },
+    "diagonal_forward_left": {
+        "trials": 5,
+        "mean_cm": 5.764,
+        "std_cm": 2.465,
+        "bias_cm": -11.736
+    }
+}

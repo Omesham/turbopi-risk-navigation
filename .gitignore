@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+
+sim_ws/build/
+sim_ws/install/
+sim_ws/log/
+
+*.log
+*.bag
+*.db3
+*.mcap
