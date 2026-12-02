@@ -1,0 +1,552 @@
+{
+  "model_name": "turbopi_direction_aware_motion_uncertainty",
+  "environment": "Gazebo",
+  "created_utc": "2026-12-02T01:55:35.557393+00:00",
+  "source_dataset": "mecanum_motion_trials_timed.csv",
+  "units": {
+    "position_error": "cm",
+    "rotation_error": "degrees"
+  },
+  "motions": {
+    "backward": {
+      "n_trials": 5,
+      "mean_error": {
+        "x_error_cm": -0.005999999983843374,
+        "y_error_cm": -3.5518463170625125e-13,
+        "rotation_error_deg": 1.4010343371846792e-13
+      },
+      "std_error": {
+        "x_error_cm": 0.01516575088805403,
+        "y_error_cm": 1.9679652262481624e-14,
+        "rotation_error_deg": 1.5645290403019637e-13
+      },
+      "covariance": [
+        [
+          0.0002299999999985116,
+          -1.1861171772428783e-16,
+          -1.7063675867058914e-15
+        ],
+        [
+          -1.1861171772428783e-16,
+          3.872887131721981e-28,
+          1.6596287680668596e-27
+        ],
+        [
+          -1.7063675867058914e-15,
+          1.6596287680668596e-27,
+          2.4477511179481837e-26
+        ]
+      ],
+      "error_order": [
+        "x_error_cm",
+        "y_error_cm",
+        "rotation_error_deg"
+      ],
+      "timing": {
+        "actual_outbound_duration_s": {
+          "mean_s": 0.8007999999999583,
+          "std_s": 0.00044721359543854045
+        },
+        "actual_return_duration_s": {
+          "mean_s": 0.8009999999999309,
+          "std_s": 0.0
+        }
+      }
+    },
+    "backward_left": {
+      "n_trials": 5,
+      "mean_error": {
+        "x_error_cm": -6.270893526671983e-10,
+        "y_error_cm": -1.345847616684992e-07,
+        "rotation_error_deg": 1.2736355178219034e-08
+      },
+      "std_error": {
+        "x_error_cm": 0.007071067813237651,
+        "y_error_cm": 0.0070710676428116515,
+        "rotation_error_deg": 1.60852331767707e-11
+      },
+      "covariance": [
+        [
+          5.00000000194055e-05,
+          -4.9999998814311695e-05,
+          -1.1373432573796697e-13
+        ],
+        [
+          -4.9999998814311695e-05,
+          4.9999997609217925e-05,
+          1.1373432299687343e-13
+        ],
+        [
+          -1.1373432573796697e-13,
+          1.1373432299687343e-13,
+          2.5873472635108486e-22
+        ]
+      ],
+      "error_order": [
+        "x_error_cm",
+        "y_error_cm",
+        "rotation_error_deg"
+      ],
+      "timing": {
+        "actual_outbound_duration_s": {
+          "mean_s": 0.8006000000000085,
+          "std_s": 0.0005477225574507016
+        },
+        "actual_return_duration_s": {
+          "mean_s": 0.8007999999999811,
+          "std_s": 0.00044721359545125104
+        }
+      }
+    },
+    "backward_right": {
+      "n_trials": 5,
+      "mean_error": {
+        "x_error_cm": -0.005656854877149758,
+        "y_error_cm": -0.005656719492073414,
+        "rotation_error_deg": -1.2727517211897918e-08
+      },
+      "std_error": {
+        "x_error_cm": 0.003162277660729126,
+        "y_error_cm": 0.00316227758465947,
+        "rotation_error_deg": 6.468756631609907e-12
+      },
+      "covariance": [
+        [
+          1.0000000003546474e-05,
+          9.999999762993098e-06,
+          2.043152810610468e-14
+        ],
+        [
+          9.999999762993098e-06,
+          9.99999952243973e-06,
+          2.043152761445907e-14
+        ],
+        [
+          2.043152810610468e-14,
+          2.043152761445907e-14,
+          4.184481235899715e-23
+        ]
+      ],
+      "error_order": [
+        "x_error_cm",
+        "y_error_cm",
+        "rotation_error_deg"
+      ],
+      "timing": {
+        "actual_outbound_duration_s": {
+          "mean_s": 0.8007999999999583,
+          "std_s": 0.00044721359543854045
+        },
+        "actual_return_duration_s": {
+          "mean_s": 0.8009999999999309,
+          "std_s": 0.0
+        }
+      }
+    },
+    "forward": {
+      "n_trials": 5,
+      "mean_error": {
+        "x_error_cm": -9.038880754985712e-12,
+        "y_error_cm": 3.654368474492742e-13,
+        "rotation_error_deg": -2.942013080353753e-14
+      },
+      "std_error": {
+        "x_error_cm": 0.024494897425786075,
+        "y_error_cm": 5.027004455179607e-14,
+        "rotation_error_deg": 5.649123106331525e-14
+      },
+      "covariance": [
+        [
+          0.0005999999998997813,
+          -5.477389373265e-16,
+          5.08888749082738e-16
+        ],
+        [
+          -5.477389373265e-16,
+          2.5270773792395614e-27,
+          1.298516059057631e-27
+        ],
+        [
+          5.08888749082738e-16,
+          1.298516059057631e-27,
+          3.191259187048874e-27
+        ]
+      ],
+      "error_order": [
+        "x_error_cm",
+        "y_error_cm",
+        "rotation_error_deg"
+      ],
+      "timing": {
+        "actual_outbound_duration_s": {
+          "mean_s": 0.8007999999999811,
+          "std_s": 0.00044721359545125104
+        },
+        "actual_return_duration_s": {
+          "mean_s": 0.8008000000000038,
+          "std_s": 0.0004472135954639616
+        }
+      }
+    },
+    "forward_left": {
+      "n_trials": 5,
+      "mean_error": {
+        "x_error_cm": 0.007071067178960472,
+        "y_error_cm": 0.007070934319609312,
+        "rotation_error_deg": 1.27845680934412e-08
+      },
+      "std_error": {
+        "x_error_cm": 0.008660254036081198,
+        "y_error_cm": 0.008660253834470855,
+        "rotation_error_deg": 1.9398180206693014e-11
+      },
+      "covariance": [
+        [
+          7.499999996946067e-05,
+          7.49999982234639e-05,
+          1.6798281873223722e-13
+        ],
+        [
+          7.49999982234639e-05,
+          7.499999647746714e-05,
+          1.6798281482169442e-13
+        ],
+        [
+          1.6798281873223722e-13,
+          1.6798281482169442e-13,
+          3.7628939533133665e-22
+        ]
+      ],
+      "error_order": [
+        "x_error_cm",
+        "y_error_cm",
+        "rotation_error_deg"
+      ],
+      "timing": {
+        "actual_outbound_duration_s": {
+          "mean_s": 0.8007999999999811,
+          "std_s": 0.00044721359545125104
+        },
+        "actual_return_duration_s": {
+          "mean_s": 0.8008000000000038,
+          "std_s": 0.0004472135954639616
+        }
+      }
+    },
+    "forward_right": {
+      "n_trials": 5,
+      "mean_error": {
+        "x_error_cm": 0.008485280742319551,
+        "y_error_cm": -0.008485147809063204,
+        "rotation_error_deg": -1.2766890888577095e-08
+      },
+      "std_error": {
+        "x_error_cm": 0.003162277659158613,
+        "y_error_cm": 0.0031622775860690837,
+        "rotation_error_deg": 6.9086945794327465e-12
+      },
+      "covariance": [
+        [
+          9.999999993613676e-06,
+          -9.999999762484292e-06,
+          -2.1843894935302855e-14
+        ],
+        [
+          -9.999999762484292e-06,
+          9.999999531354911e-06,
+          2.184389443038563e-14
+        ],
+        [
+          -2.1843894935302855e-14,
+          2.184389443038563e-14,
+          4.773006079188341e-23
+        ]
+      ],
+      "error_order": [
+        "x_error_cm",
+        "y_error_cm",
+        "rotation_error_deg"
+      ],
+      "timing": {
+        "actual_outbound_duration_s": {
+          "mean_s": 0.8009999999999309,
+          "std_s": 0.0
+        },
+        "actual_return_duration_s": {
+          "mean_s": 0.8009999999999309,
+          "std_s": 0.0
+        }
+      }
+    },
+    "forward_rotate": {
+      "n_trials": 5,
+      "mean_error": {
+        "x_error_cm": 0.007687870095464122,
+        "y_error_cm": 0.002212825441752532,
+        "rotation_error_deg": 0.016042216785614016
+      },
+      "std_error": {
+        "x_error_cm": 0.008040014674281417,
+        "y_error_cm": 0.0023147704161419944,
+        "rotation_error_deg": 0.016777980311922867
+      },
+      "covariance": [
+        [
+          6.464183596266051e-05,
+          1.861078646782108e-05,
+          0.0001348952078427674
+        ],
+        [
+          1.861078646782108e-05,
+          5.358162079446182e-06,
+          3.883716954032603e-05
+        ],
+        [
+          0.0001348952078427674,
+          3.883716954032603e-05,
+          0.0002815006233472714
+        ]
+      ],
+      "error_order": [
+        "x_error_cm",
+        "y_error_cm",
+        "rotation_error_deg"
+      ],
+      "timing": {
+        "actual_outbound_duration_s": {
+          "mean_s": 0.8008000000000266,
+          "std_s": 0.00044721359541311927
+        },
+        "actual_return_duration_s": {
+          "mean_s": 0.8007999999999811,
+          "std_s": 0.00044721359538769814
+        }
+      }
+    },
+    "left": {
+      "n_trials": 5,
+      "mean_error": {
+        "x_error_cm": -8.919030618226298e-10,
+        "y_error_cm": 0.013999865811178125,
+        "rotation_error_deg": 1.2744409614894373e-08
+      },
+      "std_error": {
+        "x_error_cm": 1.1939830535439958e-12,
+        "y_error_cm": 0.005477225483340825,
+        "rotation_error_deg": 8.683471849845007e-12
+      },
+      "covariance": [
+        [
+          1.4255955321502444e-24,
+          -6.5328817649665636e-15,
+          -1.0356709266715467e-23
+        ],
+        [
+          -6.5328817649665636e-15,
+          2.9999998995358135e-05,
+          4.752464239331622e-14
+        ],
+        [
+          -1.0356709266715467e-23,
+          4.752464239331622e-14,
+          7.540268336705066e-23
+        ]
+      ],
+      "error_order": [
+        "x_error_cm",
+        "y_error_cm",
+        "rotation_error_deg"
+      ],
+      "timing": {
+        "actual_outbound_duration_s": {
+          "mean_s": 0.8009999999999309,
+          "std_s": 0.0
+        },
+        "actual_return_duration_s": {
+          "mean_s": 0.8009999999999309,
+          "std_s": 0.0
+        }
+      }
+    },
+    "right": {
+      "n_trials": 5,
+      "mean_error": {
+        "x_error_cm": -8.91426168991849e-10,
+        "y_error_cm": -0.011999865780655816,
+        "rotation_error_deg": -1.2758458442977864e-08
+      },
+      "std_error": {
+        "x_error_cm": 1.0170480137649608e-12,
+        "y_error_cm": 0.0044721358799181,
+        "rotation_error_deg": 7.0500249207730835e-12
+      },
+      "covariance": [
+        [
+          1.0343866623032518e-24,
+          4.52003878121693e-15,
+          7.154864883021047e-24
+        ],
+        [
+          4.52003878121693e-15,
+          1.9999999328450838e-05,
+          3.1484310263269985e-14
+        ],
+        [
+          7.154864883021047e-24,
+          3.1484310263269985e-14,
+          4.9702851383521526e-23
+        ]
+      ],
+      "error_order": [
+        "x_error_cm",
+        "y_error_cm",
+        "rotation_error_deg"
+      ],
+      "timing": {
+        "actual_outbound_duration_s": {
+          "mean_s": 0.8009999999999309,
+          "std_s": 0.0
+        },
+        "actual_return_duration_s": {
+          "mean_s": 0.8009999999999309,
+          "std_s": 0.0
+        }
+      }
+    },
+    "rotate_left": {
+      "n_trials": 5,
+      "mean_error": {
+        "x_error_cm": -3.916858049190513e-10,
+        "y_error_cm": 2.782461575767894e-09,
+        "rotation_error_deg": 0.016042211759063462
+      },
+      "std_error": {
+        "x_error_cm": 5.159890178303234e-13,
+        "y_error_cm": 1.5588320620219895e-12,
+        "rotation_error_deg": 0.008968207708345343
+      },
+      "covariance": [
+        [
+          2.662446665215018e-25,
+          -6.104440402700473e-25,
+          -3.639891964805408e-15
+        ],
+        [
+          -6.104440402700473e-25,
+          2.429957397587728e-24,
+          1.3965657739491631e-14
+        ],
+        [
+          -3.639891964805408e-15,
+          1.3965657739491631e-14,
+          8.042874950002482e-05
+        ]
+      ],
+      "error_order": [
+        "x_error_cm",
+        "y_error_cm",
+        "rotation_error_deg"
+      ],
+      "timing": {
+        "actual_outbound_duration_s": {
+          "mean_s": 0.8009999999999309,
+          "std_s": 0.0
+        },
+        "actual_return_duration_s": {
+          "mean_s": 0.8009999999999309,
+          "std_s": 0.0
+        }
+      }
+    },
+    "rotate_right": {
+      "n_trials": 5,
+      "mean_error": {
+        "x_error_cm": -3.878121198164891e-10,
+        "y_error_cm": -2.784407108608735e-09,
+        "rotation_error_deg": -0.036095733828651076
+      },
+      "std_error": {
+        "x_error_cm": 1.9119200515781675e-12,
+        "y_error_cm": 6.455620725788677e-12,
+        "rotation_error_deg": 0.038573719884648174
+      },
+      "covariance": [
+        [
+          3.655438283626663e-24,
+          1.2333260347220216e-23,
+          7.37006068851123e-14
+        ],
+        [
+          1.2333260347220216e-23,
+          4.1675038955232325e-23,
+          2.4901511315492504e-13
+        ],
+        [
+          7.37006068851123e-14,
+          2.4901511315492504e-13,
+          0.0014879318657393021
+        ]
+      ],
+      "error_order": [
+        "x_error_cm",
+        "y_error_cm",
+        "rotation_error_deg"
+      ],
+      "timing": {
+        "actual_outbound_duration_s": {
+          "mean_s": 0.8009999999999764,
+          "std_s": 6.226884551155832e-14
+        },
+        "actual_return_duration_s": {
+          "mean_s": 0.8007999999999811,
+          "std_s": 0.00044721359545125104
+        }
+      }
+    },
+    "sideways_rotate": {
+      "n_trials": 5,
+      "mean_error": {
+        "x_error_cm": -0.0016604705898246724,
+        "y_error_cm": 0.005765522727075589,
+        "rotation_error_deg": 0.012032126433822298
+      },
+      "std_error": {
+        "x_error_cm": 0.0031527095994397175,
+        "y_error_cm": 0.010957208174779113,
+        "rotation_error_deg": 0.02286453393509175
+      },
+      "covariance": [
+        [
+          9.939577818399345e-06,
+          -3.454488852509776e-05,
+          -7.208522339570075e-05
+        ],
+        [
+          -3.454488852509776e-05,
+          0.00012006041098544622,
+          0.00025053145785475294
+        ],
+        [
+          -7.208522339570075e-05,
+          0.00025053145785475294,
+          0.0005227869120689623
+        ]
+      ],
+      "error_order": [
+        "x_error_cm",
+        "y_error_cm",
+        "rotation_error_deg"
+      ],
+      "timing": {
+        "actual_outbound_duration_s": {
+          "mean_s": 0.8009999999999309,
+          "std_s": 0.0
+        },
+        "actual_return_duration_s": {
+          "mean_s": 0.8009999999999309,
+          "std_s": 0.0
+        }
+      }
+    }
+  }
+}
