@@ -297,9 +297,6 @@ def launch_setup(context: LaunchContext):
     if depth and lidar:
         nodes += [
             delayed_static_transform_publisher_laser,
-            delayed_depthimage_to_laserscan_node_spawner,
-            delayed_pointcloud_to_laserscan_node_spawner,
-            delayed_ros2_laser_scan_merger_node_spawner,
         ]
 
     nodes += [
