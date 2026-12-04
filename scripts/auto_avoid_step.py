@@ -1,191 +1,199 @@
-"""Select, execute, and reassess one risk-aware navigation movement."""
+"""Continuous sensor-based TurboPi navigation with committed obstacle bypass.
+
+LiDAR/depth observations and the calibrated mecanum X/Y covariance determine
+whether each proposed 0.8-second motion is safe. A persistent bypass phase
+prevents the robot from alternating sideways directions in front of a wall.
+"""
 
 import logging
 import math
+import threading
 import time
 
 import rclpy
-from geometry_msgs.msg import TwistStamped
-from nav_msgs.msg import Odometry
-from rosgraph_msgs.msg import Clock
-from rclpy.node import Node
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.executors import SingleThreadedExecutor
 
-import choose_safe_direction as selector
+from avoidance_policy import AvoidancePolicy
+from obstacle_geometry import path_is_observed, segment_segment_distance
+from sensor_risk_core import (COLLISION_RADIUS, DIRECTIONS, MAX_MAP_DISTANCE, MAX_RISK,
+                              MAX_STEP_WALL_SECONDS, SPEED, STEP_DURATION,
+                              SensorNavigator, load_model, motion_assessment)
 
 LOGGER = logging.getLogger("auto_navigation")
-SPEED = 0.2
-MAX_REAL_SECONDS = 30
+GOAL = (2.10, 0.0)  # Destination, not an obstacle location.
+GOAL_TOLERANCE = 0.17
+MAX_STEPS = 40
+MIN_MOVEMENT = 0.015
+CONTROL_SLEEP_SECONDS = 0.04
+SENSOR_WAIT_SECONDS = 25.0
+LOOKAHEAD_EXTRA_MARGIN = 0.025
 
 
-class AutoNavigator(Node):
-    """Track the simulated robot and publish movement commands."""
-
-    def __init__(self):
-        """Initialize odometry, clock, and velocity communication."""
-        super().__init__("auto_avoid_step")
-        self.position = None
-        self.heading = None
-        self.sim_time = None
-
-        self.publisher = self.create_publisher(TwistStamped, "/cmd_vel", 10)
-        self.create_subscription(Odometry, "/odom", self.on_odom, qos_profile_sensor_data)
-        self.create_subscription(Clock, "/clock", self.on_clock, qos_profile_sensor_data)
-
-    def on_odom(self, msg):
-        """Update the robot's reported position and heading."""
-        p = msg.pose.pose.position
-        q = msg.pose.pose.orientation
-
-        self.position = (p.x, p.y)
-        self.heading = math.atan2(
-            2 * (q.w * q.z + q.x * q.y),
-            1 - 2 * (q.y ** 2 + q.z ** 2)
-        )
-
-    def on_clock(self, msg):
-        """Convert Gazebo simulation time to seconds."""
-        self.sim_time = msg.clock.sec + msg.clock.nanosec / 1e9
-
-    def send_velocity(self, vx=0.0, vy=0.0):
-        """Publish forward and sideways velocity commands."""
-        msg = TwistStamped()
-        msg.twist.linear.x = vx
-        msg.twist.linear.y = vy
-        self.publisher.publish(msg)
-
-    def stop(self):
-        """Send repeated zero-velocity commands."""
-        for _ in range(5):
-            self.send_velocity()
-            rclpy.spin_once(self, timeout_sec=0.05)
+def stop_robot(node):
+    """Send zero-velocity commands without competing with the ROS executor."""
+    for _ in range(5):
+        node.send_velocity()
+        time.sleep(0.04)
 
 
-def wait_for_state(node):
-    """Wait until Gazebo provides position, heading, and simulation time."""
-    deadline = time.monotonic() + 15
-
-    while node.position is None or node.heading is None or node.sim_time is None:
-        if time.monotonic() > deadline:
-            raise TimeoutError("Gazebo position or simulation clock unavailable.")
-        rclpy.spin_once(node, timeout_sec=0.1)
-
-
-def select_direction(node, model):
-    """Choose the first direction satisfying geometry and risk limits."""
-    bounds = selector.obstacle_bounds()
-    acceptable = []
-
-    for name, vector in selector.DIRECTIONS.items():
-        distance = selector.distance_to_obstacle(node.position, vector, bounds)
-        scale = selector.STEP_DISTANCE * 100 / selector.REFERENCE_COMMAND_CM
-        mean = float(model[name]["mean_cm"]) * scale
-        std = float(model[name]["std_cm"]) * scale
-        risk = selector.calculate_risk(mean, std, distance * 100)
-
-        clear = distance > selector.STEP_DISTANCE
-        accepted = clear and risk <= selector.MAX_RISK
-
-        LOGGER.info(
-            "%s | risk %.2f%% | %s",
-            name, risk * 100, "ACCEPTABLE" if accepted else "REJECTED"
-        )
-
-        if accepted:
-            acceptable.append(name)
-
-    # Prioritize progress toward positive X when the candidate is acceptable.
-    for name in ("forward", "diagonal_forward_left", "sideways_left"):
-        if name in acceptable:
-            return name
-
-    return None
+def wait_for_sensors(node):
+    """Wait for fresh odometry, clock, LiDAR, and depth-camera information."""
+    deadline = time.monotonic() + SENSOR_WAIT_SECONDS
+    while time.monotonic() < deadline:
+        try:
+            node.check_state()
+            return
+        except TimeoutError:
+            time.sleep(0.05)
+    node.check_state()
 
 
-def move_one_step(node, direction):
-    """Execute one bounded movement using Gazebo simulation time."""
-    ux, uy = selector.DIRECTIONS[direction]
-    duration = selector.STEP_DISTANCE / SPEED
-    start_time = node.sim_time
-    start_position = node.position
-    deadline = time.monotonic() + MAX_REAL_SECONDS
+def observed_clear_corridor(local_map, direction, distance):
+    """Require an observed obstacle-free *geometric* lookahead corridor.
 
-    LOGGER.info("MOVING: %s", direction)
+    Longer lookahead validates visibility and geometry only; the 0.8-second
+    calibrated motion uncertainty is never scaled to a longer duration.
+    """
+    view = local_map.lidar
+    vec = DIRECTIONS[direction]
+    if not path_is_observed(view, vec, distance, COLLISION_RADIUS, MAX_MAP_DISTANCE):
+        return False
+    end = (vec[0] * distance, vec[1] * distance)
+    for surface in local_map.surfaces:
+        gap = segment_segment_distance((0.0, 0.0), end, surface.start, surface.end)
+        if gap <= COLLISION_RADIUS + surface.padding + LOOKAHEAD_EXTRA_MARGIN:
+            return False
+    return True
 
-    while node.sim_time - start_time < duration:
-        if time.monotonic() > deadline:
-            raise TimeoutError("Movement exceeded the real-time limit.")
 
-        # Stop if the robot enters the known obstacle's expanded safety zone.
-        remaining = selector.distance_to_obstacle(
-            node.position, (ux, uy), selector.obstacle_bounds()
-        )
+def choose_next(node, model, policy, goal):
+    """Choose a motion using fresh fused sensors and persistent bypass state."""
+    node.check_state()
+    snapshot = node.obstacles()
+    scores = {}
+    corridors = {}
 
-        if remaining <= 0:
-            LOGGER.warning("Obstacle safety boundary reached. Stopping.")
-            break
+    def assess(name):
+        if name not in scores:
+            scores[name] = motion_assessment(snapshot, name, model, STEP_DURATION)
+        return scores[name]
 
-        node.send_velocity(SPEED * ux, SPEED * uy)
-        rclpy.spin_once(node, timeout_sec=0.05)
+    def corridor(name, distance):
+        key = name, distance
+        if key not in corridors:
+            corridors[key] = observed_clear_corridor(snapshot, name, distance)
+        return corridors[key]
 
-    node.stop()
-    rclpy.spin_once(node, timeout_sec=0.2)
+    direction = policy.choose(node.position, goal, node.heading, assess, corridor)
+    if direction is not None:
+        risk, observed = assess(direction)
+        LOGGER.info("PLANNER: %s | phase=%s | direction=%s | risk=%.1f%% | observed=%s",
+                    policy.side or "none", policy.phase, direction, risk * 100, observed)
+    node.check_state()
+    return direction
 
-    dx = node.position[0] - start_position[0]
-    dy = node.position[1] - start_position[1]
 
-    LOGGER.info("Actual displacement: %.2f cm", math.hypot(dx, dy) * 100)
-    LOGGER.info("New position: X=%.3f, Y=%.3f", *node.position)
+def move_one_step(node, direction, model):
+    """Move one calibrated step, continuously checking sensor risk and freshness."""
+    node.check_state()
+    started_at = node.sim_time
+    initial_position = node.position
+    deadline = time.monotonic() + MAX_STEP_WALL_SECONDS
+    interrupted = False
+    try:
+        while True:
+            node.check_state()
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Movement exceeded its wall-time limit")
+            elapsed = node.sim_time - started_at
+            if elapsed < -0.001:
+                raise RuntimeError("Gazebo simulation time moved backwards")
+            if elapsed >= STEP_DURATION:
+                break
+            remaining = max(0.001, STEP_DURATION - elapsed)
+            risk, observed = motion_assessment(node.obstacles(), direction, model, remaining)
+            if not observed or risk > MAX_RISK:
+                interrupted = True
+                LOGGER.warning("BRAKING %s | risk %.1f%% | observed=%s", direction, risk * 100, observed)
+                break
+            node.send_velocity(direction)
+            time.sleep(CONTROL_SLEEP_SECONDS)
+    finally:
+        stop_robot(node)
+
+    node.check_state()
+    distance = math.dist(initial_position, node.position)
+    LOGGER.info("Moved %.1f cm | position X=%.3f Y=%.3f", distance * 100, *node.position)
+    return distance, interrupted
 
 
 def main():
-    """Perform one risk-aware movement and reassess the available directions."""
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s | %(levelname)s | %(message)s"
-    )
-
+    """Navigate using live sensors; stop on stale data or no safe movement."""
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
     node = None
-
+    executor = None
+    thread = None
     try:
-        model = selector.load_model()
+        model = load_model()
+        policy = AvoidancePolicy()
         rclpy.init()
-        node = AutoNavigator()
-        wait_for_state(node)
+        node = SensorNavigator()
+        executor = SingleThreadedExecutor()
+        executor.add_node(node)
+        thread = threading.Thread(target=executor.spin, name="turbopi-ros-callbacks", daemon=True)
+        thread.start()
 
-        if abs(node.heading) > math.radians(5):
-            raise ValueError("Robot must face positive X for this experiment.")
+        LOGGER.info("Waiting for live LiDAR, depth camera, odometry and clock...")
+        wait_for_sensors(node)
+        LOGGER.info("START %s | GOAL %s", node.position, GOAL)
 
-        LOGGER.info("Starting position: %s", node.position)
-        direction = select_direction(node, model)
+        for step in range(1, MAX_STEPS + 1):
+            node.check_state()
+            if math.dist(node.position, GOAL) <= GOAL_TOLERANCE:
+                LOGGER.info("GOAL REACHED within %.2f m at %s", GOAL_TOLERANCE, node.position)
+                return
 
-        if direction is None:
-            LOGGER.warning("No acceptable direction. Robot will remain stopped.")
-            return
+            direction = choose_next(node, model, policy, GOAL)
+            if direction is None:
+                LOGGER.warning("No safe, observed navigation action. Stopping in phase %s.", policy.phase)
+                return
 
-        LOGGER.info("SELECTED DIRECTION: %s", direction)
-        move_one_step(node, direction)
+            # Protect against observations changing during direction selection.
+            node.check_state()
+            risk, observed = motion_assessment(node.obstacles(), direction, model, STEP_DURATION)
+            node.check_state()
+            if not observed or risk > MAX_RISK:
+                LOGGER.warning("Selected movement is no longer safe; reassessing")
+                continue
 
-        LOGGER.info("Reassessing directions after movement...")
-        next_direction = select_direction(node, model)
-        LOGGER.info("NEXT RECOMMENDATION: %s", next_direction or "STOP")
+            LOGGER.info("STEP %d/%d | %s | phase=%s", step, MAX_STEPS, direction, policy.phase)
+            distance, interrupted = move_one_step(node, direction, model)
+            if distance < MIN_MOVEMENT:
+                LOGGER.warning("Movement below %.1f cm; stopping", MIN_MOVEMENT * 100)
+                return
+            if not interrupted:
+                policy.record_movement(direction)
+            else:
+                # Keep the committed side but replan from live sensor feedback.
+                LOGGER.info("Motion interrupted by safety check; replanning")
 
-    except (OSError, ValueError, KeyError, TypeError, TimeoutError, RuntimeError):
-        LOGGER.exception("Automatic navigation failed.")
-        raise
-
+        LOGGER.warning("Reached %d-step limit before goal; stopped", MAX_STEPS)
     except KeyboardInterrupt:
-        LOGGER.warning("Navigation interrupted.")
-
+        LOGGER.warning("Interrupted; stopping robot")
+    except (OSError, ValueError, KeyError, TypeError, TimeoutError, RuntimeError):
+        LOGGER.exception("Navigation stopped by error or safety guard")
     finally:
         if node is not None:
             try:
-                node.stop()
+                stop_robot(node)
             except Exception:
-                LOGGER.exception("Failed to publish stop commands.")
-            finally:
-                node.destroy_node()
-
+                LOGGER.exception("Failed to send final stop command")
+        if executor is not None:
+            executor.shutdown(timeout_sec=3.0)
+        if thread is not None:
+            thread.join(timeout=3.0)
+        if node is not None:
+            node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
 
