@@ -14,9 +14,7 @@ import rclpy
 from rclpy.executors import SingleThreadedExecutor
 
 from avoidance_policy import AvoidancePolicy
-from obstacle_geometry import path_is_observed, segment_segment_distance
-from sensor_risk_core import (COLLISION_RADIUS, DIRECTIONS, MAX_MAP_DISTANCE, MAX_RISK,
-                              MAX_STEP_WALL_SECONDS, SPEED, STEP_DURATION,
+from sensor_risk_core import (MAX_RISK, MAX_STEP_WALL_SECONDS, STEP_DURATION,
                               SensorNavigator, load_model, motion_assessment)
 
 LOGGER = logging.getLogger("auto_navigation")
@@ -26,7 +24,6 @@ MAX_STEPS = 40
 MIN_MOVEMENT = 0.015
 CONTROL_SLEEP_SECONDS = 0.04
 SENSOR_WAIT_SECONDS = 25.0
-LOOKAHEAD_EXTRA_MARGIN = 0.025
 
 
 def stop_robot(node):
@@ -48,43 +45,23 @@ def wait_for_sensors(node):
     node.check_state()
 
 
-def observed_clear_corridor(local_map, direction, distance):
-    """Require an observed obstacle-free *geometric* lookahead corridor.
-
-    Longer lookahead validates visibility and geometry only; the 0.8-second
-    calibrated motion uncertainty is never scaled to a longer duration.
-    """
-    view = local_map.lidar
-    vec = DIRECTIONS[direction]
-    if not path_is_observed(view, vec, distance, COLLISION_RADIUS, MAX_MAP_DISTANCE):
-        return False
-    end = (vec[0] * distance, vec[1] * distance)
-    for surface in local_map.surfaces:
-        gap = segment_segment_distance((0.0, 0.0), end, surface.start, surface.end)
-        if gap <= COLLISION_RADIUS + surface.padding + LOOKAHEAD_EXTRA_MARGIN:
-            return False
-    return True
-
-
 def choose_next(node, model, policy, goal):
     """Choose a motion using fresh fused sensors and persistent bypass state."""
     node.check_state()
     snapshot = node.obstacles()
     scores = {}
-    corridors = {}
-
     def assess(name):
+        """Cache the current fused-sensor result for a candidate movement."""
         if name not in scores:
             scores[name] = motion_assessment(snapshot, name, model, STEP_DURATION)
         return scores[name]
 
-    def corridor(name, distance):
-        key = name, distance
-        if key not in corridors:
-            corridors[key] = observed_clear_corridor(snapshot, name, distance)
-        return corridors[key]
-
-    direction = policy.choose(node.position, goal, node.heading, assess, corridor)
+    direction = policy.choose(node.position, goal, node.heading, assess)
+    if direction is None:
+        forward_risk, forward_observed = assess("forward")
+        LOGGER.warning("PLANNER STOP: phase=%s | forward risk=%.1f%% | observed=%s | lidar_hits=%d | depth_points=%d | surfaces=%d",
+                       policy.phase, forward_risk * 100, forward_observed,
+                       len(node.scan_points), len(node.depth_points), len(snapshot.surfaces))
     if direction is not None:
         risk, observed = assess(direction)
         LOGGER.info("PLANNER: %s | phase=%s | direction=%s | risk=%.1f%% | observed=%s",
